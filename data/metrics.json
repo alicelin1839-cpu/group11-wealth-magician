@@ -1,0 +1,635 @@
+{
+  "generatedFrom": "scripts/compute_metrics.mjs using the same JS quant engine as the website",
+  "dataAudit": {
+    "source": "Yahoo Finance chart API (monthly close/adjclose; TWD=X for USD/TWD)",
+    "sourceFile": "data/raw_historical_prices.csv",
+    "retrievedAt": "2026-12-24",
+    "dateRange": "2020-07 ~ 2026-11",
+    "returnRange": "2020-08 ~ 2026-11",
+    "periods": 76,
+    "assetCount": 15,
+    "totalRawRows": 1155,
+    "dedupRemoved": 0,
+    "formatNormalized": 0,
+    "missingFilled": 0,
+    "missingInCommonSample": 0,
+    "outliersWinsorizedForCovariance": 30,
+    "returnBasis": "TWD adjusted-close monthly returns (USD assets converted at month-end USD/TWD)",
+    "referencePriceDate": "2026-11-30",
+    "usdTwdRate": 32.9871,
+    "shrinkageMethod": "Ledoit-Wolf-inspired diagonal shrinkage (delta=0.20) on 2.5%/97.5% winsorized returns; raw returns retained for backtest/MDD",
+    "generatedAt": "2026-12-24 05:37:38 UTC"
+  },
+  "assumptions": {
+    "riskFreeRate": 0.02,
+    "maxWeightCap": 0.4,
+    "rebalancing": "monthly fixed-weight sample backtest; no transaction costs/taxes in NAV",
+    "stress": "scenario parameter simulation, not historical portfolio backtest"
+  },
+  "recipes": {
+    "default_pdf": {
+      "name": "AI 科技成長 + 高股息",
+      "description": "高成長半導體搭配台股高股息，可直觀觀察高相關性與分散效果。",
+      "holdings": [
+        {
+          "ticker": "2330.TW",
+          "weight": 40
+        },
+        {
+          "ticker": "NVDA",
+          "weight": 35
+        },
+        {
+          "ticker": "0056.TW",
+          "weight": 25
+        }
+      ],
+      "models": [
+        {
+          "label": "目前自選配比",
+          "weights": {
+            "2330.TW": 0.4,
+            "NVDA": 0.35,
+            "0056.TW": 0.25
+          },
+          "arithmeticAnnualReturn": 0.369546,
+          "cagr": 0.389437,
+          "volatility": 0.253348,
+          "sharpeRatio": 1.379708,
+          "sortinoRatio": 2.524826,
+          "calmarRatio": 1.05149,
+          "maxDrawdown": -0.370367,
+          "turnoverFromCurrent": 0,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.483,
+            "covid2020": -0.267,
+            "rateHike2022": -0.351
+          }
+        },
+        {
+          "label": "1/N 等權重配置",
+          "weights": {
+            "2330.TW": 0.333333,
+            "NVDA": 0.333333,
+            "0056.TW": 0.333333
+          },
+          "arithmeticAnnualReturn": 0.353954,
+          "cagr": 0.371943,
+          "volatility": 0.242826,
+          "sharpeRatio": 1.37528,
+          "sortinoRatio": 2.470449,
+          "calmarRatio": 1.034328,
+          "maxDrawdown": -0.359598,
+          "turnoverFromCurrent": 0.083333,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.473333,
+            "covid2020": -0.263333,
+            "rateHike2022": -0.333333
+          }
+        },
+        {
+          "label": "台美大盤基準 (50% 0050 + 50% SPY)",
+          "weights": {
+            "0050.TW": 0.5,
+            "SPY": 0.5
+          },
+          "arithmeticAnnualReturn": 0.217062,
+          "cagr": 0.224686,
+          "volatility": 0.150648,
+          "sharpeRatio": 1.308098,
+          "sortinoRatio": 2.433004,
+          "calmarRatio": 1.146513,
+          "maxDrawdown": -0.195973,
+          "turnoverFromCurrent": null,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.475,
+            "covid2020": -0.3,
+            "rateHike2022": -0.255
+          }
+        },
+        {
+          "label": "Max Sharpe 黃金配比（單檔上限40%）",
+          "weights": {
+            "2330.TW": 0.4,
+            "NVDA": 0.301628,
+            "0056.TW": 0.298372
+          },
+          "arithmeticAnnualReturn": 0.351483,
+          "cagr": 0.369741,
+          "volatility": 0.239795,
+          "sharpeRatio": 1.382357,
+          "sortinoRatio": 2.497182,
+          "calmarRatio": 1.051165,
+          "maxDrawdown": -0.351744,
+          "turnoverFromCurrent": 0.048372,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.470423,
+            "covid2020": -0.262163,
+            "rateHike2022": -0.334554
+          }
+        },
+        {
+          "label": "Min Vol 安穩低波配比（單檔上限40%）",
+          "weights": {
+            "2330.TW": 0.4,
+            "NVDA": 0.2,
+            "0056.TW": 0.4
+          },
+          "arithmeticAnnualReturn": 0.313531,
+          "cagr": 0.327599,
+          "volatility": 0.214881,
+          "sharpeRatio": 1.366015,
+          "sortinoRatio": 2.400945,
+          "calmarRatio": 1.010701,
+          "maxDrawdown": -0.32413,
+          "turnoverFromCurrent": 0.15,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.444,
+            "covid2020": -0.252,
+            "rateHike2022": -0.3
+          }
+        }
+      ],
+      "xaiRiskAttributionCurrent": [
+        {
+          "ticker": "2330.TW",
+          "shortName": "台積電",
+          "weight": null,
+          "riskContribution": 0.327674
+        },
+        {
+          "ticker": "NVDA",
+          "shortName": "輝達",
+          "weight": null,
+          "riskContribution": 0.55894
+        },
+        {
+          "ticker": "0056.TW",
+          "shortName": "元大高股息",
+          "weight": null,
+          "riskContribution": 0.113386
+        }
+      ],
+      "correlationMatrixShrunk": [
+        [
+          1,
+          0.3906,
+          0.4981
+        ],
+        [
+          0.3906,
+          1,
+          0.4064
+        ],
+        [
+          0.4981,
+          0.4064,
+          1
+        ]
+      ],
+      "tickers": [
+        "2330.TW",
+        "NVDA",
+        "0056.TW"
+      ]
+    },
+    "balanced_defense": {
+      "name": "股債黃金防禦配置",
+      "description": "跨資產分散：美台大盤搭配中期美債與黃金避險，觀察樣本內回撤。",
+      "holdings": [
+        {
+          "ticker": "SPY",
+          "weight": 35
+        },
+        {
+          "ticker": "0050.TW",
+          "weight": 20
+        },
+        {
+          "ticker": "IEF",
+          "weight": 30
+        },
+        {
+          "ticker": "GLD",
+          "weight": 15
+        }
+      ],
+      "models": [
+        {
+          "label": "目前自選配比",
+          "weights": {
+            "SPY": 0.35,
+            "0050.TW": 0.2,
+            "IEF": 0.3,
+            "GLD": 0.15
+          },
+          "arithmeticAnnualReturn": 0.132138,
+          "cagr": 0.135433,
+          "volatility": 0.088675,
+          "sharpeRatio": 1.264596,
+          "sortinoRatio": 2.264635,
+          "calmarRatio": 1.303537,
+          "maxDrawdown": -0.103897,
+          "turnoverFromCurrent": 0,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.208,
+            "covid2020": -0.123,
+            "rateHike2022": -0.189
+          }
+        },
+        {
+          "label": "1/N 等權重配置",
+          "weights": {
+            "SPY": 0.25,
+            "0050.TW": 0.25,
+            "IEF": 0.25,
+            "GLD": 0.25
+          },
+          "arithmeticAnnualReturn": 0.140549,
+          "cagr": 0.144529,
+          "volatility": 0.092521,
+          "sharpeRatio": 1.302945,
+          "sortinoRatio": 2.431775,
+          "calmarRatio": 1.421698,
+          "maxDrawdown": -0.10166,
+          "turnoverFromCurrent": 0.15,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.18,
+            "covid2020": -0.095,
+            "rateHike2022": -0.1725
+          }
+        },
+        {
+          "label": "台美大盤基準 (50% 0050 + 50% SPY)",
+          "weights": {
+            "0050.TW": 0.5,
+            "SPY": 0.5
+          },
+          "arithmeticAnnualReturn": 0.217062,
+          "cagr": 0.224686,
+          "volatility": 0.150648,
+          "sharpeRatio": 1.308098,
+          "sortinoRatio": 2.433004,
+          "calmarRatio": 1.146513,
+          "maxDrawdown": -0.195973,
+          "turnoverFromCurrent": null,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.475,
+            "covid2020": -0.3,
+            "rateHike2022": -0.255
+          }
+        },
+        {
+          "label": "Max Sharpe 黃金配比（單檔上限40%）",
+          "weights": {
+            "SPY": 0.4,
+            "0050.TW": 0.310887,
+            "IEF": 0,
+            "GLD": 0.289113
+          },
+          "arithmeticAnnualReturn": 0.18662,
+          "cagr": 0.194507,
+          "volatility": 0.116932,
+          "sharpeRatio": 1.424931,
+          "sortinoRatio": 2.745448,
+          "calmarRatio": 1.4521,
+          "maxDrawdown": -0.133949,
+          "turnoverFromCurrent": 0.3,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.31677,
+            "covid2020": -0.182137,
+            "rateHike2022": -0.189504
+          }
+        },
+        {
+          "label": "Min Vol 安穩低波配比（單檔上限40%）",
+          "weights": {
+            "SPY": 0.23759,
+            "0050.TW": 0.124281,
+            "IEF": 0.4,
+            "GLD": 0.23813
+          },
+          "arithmeticAnnualReturn": 0.104281,
+          "cagr": 0.105739,
+          "volatility": 0.076322,
+          "sharpeRatio": 1.104282,
+          "sortinoRatio": 1.809953,
+          "calmarRatio": 1.519239,
+          "maxDrawdown": -0.0696,
+          "turnoverFromCurrent": 0.18813,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.095671,
+            "covid2020": -0.044518,
+            "rateHike2022": -0.158854
+          }
+        }
+      ],
+      "xaiRiskAttributionCurrent": [
+        {
+          "ticker": "SPY",
+          "shortName": "S&P 500",
+          "weight": null,
+          "riskContribution": 0.458508
+        },
+        {
+          "ticker": "0050.TW",
+          "shortName": "台灣50",
+          "weight": null,
+          "riskContribution": 0.347319
+        },
+        {
+          "ticker": "IEF",
+          "shortName": "美債7-10年",
+          "weight": null,
+          "riskContribution": 0.088153
+        },
+        {
+          "ticker": "GLD",
+          "shortName": "黃金 ETF",
+          "weight": null,
+          "riskContribution": 0.10602
+        }
+      ],
+      "correlationMatrixShrunk": [
+        [
+          1,
+          0.3566,
+          0.2948,
+          0.0445
+        ],
+        [
+          0.3566,
+          1,
+          -0.0744,
+          0.0798
+        ],
+        [
+          0.2948,
+          -0.0744,
+          1,
+          0.1874
+        ],
+        [
+          0.0445,
+          0.0798,
+          0.1874,
+          1
+        ]
+      ],
+      "tickers": [
+        "SPY",
+        "0050.TW",
+        "IEF",
+        "GLD"
+      ]
+    },
+    "tw_core_income": {
+      "name": "台股存股核心配方",
+      "description": "台灣50、永續高股息、金融股與長天期美債的穩健現金流組合。",
+      "holdings": [
+        {
+          "ticker": "0050.TW",
+          "weight": 40
+        },
+        {
+          "ticker": "00878.TW",
+          "weight": 35
+        },
+        {
+          "ticker": "2881.TW",
+          "weight": 15
+        },
+        {
+          "ticker": "00679B.TW",
+          "weight": 10
+        }
+      ],
+      "models": [
+        {
+          "label": "目前自選配比",
+          "weights": {
+            "0050.TW": 0.4,
+            "00878.TW": 0.35,
+            "2881.TW": 0.15,
+            "00679B.TW": 0.1
+          },
+          "arithmeticAnnualReturn": 0.213761,
+          "cagr": 0.218857,
+          "volatility": 0.153577,
+          "sharpeRatio": 1.261654,
+          "sortinoRatio": 2.310593,
+          "calmarRatio": 0.967049,
+          "maxDrawdown": -0.226315,
+          "turnoverFromCurrent": 0,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.363,
+            "covid2020": -0.199,
+            "rateHike2022": -0.213
+          }
+        },
+        {
+          "label": "1/N 等權重配置",
+          "weights": {
+            "0050.TW": 0.25,
+            "00878.TW": 0.25,
+            "2881.TW": 0.25,
+            "00679B.TW": 0.25
+          },
+          "arithmeticAnnualReturn": 0.175408,
+          "cagr": 0.177761,
+          "volatility": 0.133706,
+          "sharpeRatio": 1.16231,
+          "sortinoRatio": 2.028315,
+          "calmarRatio": 0.785894,
+          "maxDrawdown": -0.22619,
+          "turnoverFromCurrent": 0.25,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.2875,
+            "covid2020": -0.145,
+            "rateHike2022": -0.2225
+          }
+        },
+        {
+          "label": "台美大盤基準 (50% 0050 + 50% SPY)",
+          "weights": {
+            "0050.TW": 0.5,
+            "SPY": 0.5
+          },
+          "arithmeticAnnualReturn": 0.217062,
+          "cagr": 0.224686,
+          "volatility": 0.150648,
+          "sharpeRatio": 1.308098,
+          "sortinoRatio": 2.433004,
+          "calmarRatio": 1.146513,
+          "maxDrawdown": -0.195973,
+          "turnoverFromCurrent": null,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.475,
+            "covid2020": -0.3,
+            "rateHike2022": -0.255
+          }
+        },
+        {
+          "label": "Max Sharpe 黃金配比（單檔上限40%）",
+          "weights": {
+            "0050.TW": 0.335383,
+            "00878.TW": 0.264617,
+            "2881.TW": 0.4,
+            "00679B.TW": 0
+          },
+          "arithmeticAnnualReturn": 0.261116,
+          "cagr": 0.272977,
+          "volatility": 0.171844,
+          "sharpeRatio": 1.403105,
+          "sortinoRatio": 2.68781,
+          "calmarRatio": 1.15823,
+          "maxDrawdown": -0.235684,
+          "turnoverFromCurrent": 0.25,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.464892,
+            "covid2020": -0.244123,
+            "rateHike2022": -0.212246
+          }
+        },
+        {
+          "label": "Min Vol 安穩低波配比（單檔上限40%）",
+          "weights": {
+            "0050.TW": 0.16269,
+            "00878.TW": 0.299415,
+            "2881.TW": 0.137895,
+            "00679B.TW": 0.4
+          },
+          "arithmeticAnnualReturn": 0.119459,
+          "cagr": 0.117592,
+          "volatility": 0.113892,
+          "sharpeRatio": 0.87327,
+          "sortinoRatio": 1.382056,
+          "calmarRatio": 0.551778,
+          "maxDrawdown": -0.213114,
+          "turnoverFromCurrent": 0.3,
+          "stressScenarioDrawdowns": {
+            "crisis2008": -0.172233,
+            "covid2020": -0.082035,
+            "rateHike2022": -0.222554
+          }
+        }
+      ],
+      "xaiRiskAttributionCurrent": [
+        {
+          "ticker": "0050.TW",
+          "shortName": "台灣50",
+          "weight": null,
+          "riskContribution": 0.514639
+        },
+        {
+          "ticker": "00878.TW",
+          "shortName": "國泰高股息",
+          "weight": null,
+          "riskContribution": 0.319295
+        },
+        {
+          "ticker": "2881.TW",
+          "shortName": "富邦金",
+          "weight": null,
+          "riskContribution": 0.149888
+        },
+        {
+          "ticker": "00679B.TW",
+          "shortName": "元大美債",
+          "weight": null,
+          "riskContribution": 0.016178
+        }
+      ],
+      "correlationMatrixShrunk": [
+        [
+          1,
+          0.6125,
+          0.3972,
+          0.0984
+        ],
+        [
+          0.6125,
+          1,
+          0.5074,
+          0.1065
+        ],
+        [
+          0.3972,
+          0.5074,
+          1,
+          0.1721
+        ],
+        [
+          0.0984,
+          0.1065,
+          0.1721,
+          1
+        ]
+      ],
+      "tickers": [
+        "0050.TW",
+        "00878.TW",
+        "2881.TW",
+        "00679B.TW"
+      ]
+    }
+  },
+  "finops": {
+    "conservative": {
+      "paidUsers": 30,
+      "subRevenue": 5970,
+      "brokerLeads": 6,
+      "brokerRevenue": 2400,
+      "totalMonthlyRevenue": 8370,
+      "fixedInfraCost": 8000,
+      "dataLicenseCost": 6000,
+      "supportCost": 5000,
+      "variableComputeCost": 600,
+      "totalMonthlyCost": 19600,
+      "traditionalLlmMonthlyCost": 5400,
+      "aiCostSavings": 4800,
+      "netProfit": -11230,
+      "grossMargin": -1.3416965352449224,
+      "ltvTwd": 1194,
+      "ltvCacRatio": 3.98,
+      "breakEvenPaidUsers": 99,
+      "assumptions": {
+        "mau": 2000,
+        "proConversionPct": 1.5,
+        "proPriceTwd": 199,
+        "brokerConversionPct": 0.3,
+        "brokerCpaTwd": 400,
+        "cacTwd": 300,
+        "retentionMonths": 6
+      }
+    },
+    "base": {
+      "paidUsers": 150,
+      "subRevenue": 29850,
+      "brokerLeads": 30,
+      "brokerRevenue": 18000,
+      "totalMonthlyRevenue": 47850,
+      "fixedInfraCost": 8000,
+      "dataLicenseCost": 6000,
+      "supportCost": 5000,
+      "variableComputeCost": 1500,
+      "totalMonthlyCost": 20500,
+      "traditionalLlmMonthlyCost": 13500,
+      "aiCostSavings": 12000,
+      "netProfit": 27350,
+      "grossMargin": 0.5715778474399164,
+      "ltvTwd": 1592,
+      "ltvCacRatio": 6.368,
+      "breakEvenPaidUsers": 104,
+      "assumptions": {
+        "mau": 5000,
+        "proConversionPct": 3,
+        "proPriceTwd": 199,
+        "brokerConversionPct": 0.6,
+        "brokerCpaTwd": 600,
+        "cacTwd": 250,
+        "retentionMonths": 8
+      }
+    }
+  }
+}

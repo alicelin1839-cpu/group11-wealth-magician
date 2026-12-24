@@ -1,0 +1,9 @@
+{
+  "name": "wealth-magician-sandbox",
+  "version": "1.0.0",
+  "description": "理財魔術師：我的投資配方算算看 — 兼顧收益與風險的量化投資沙盒",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

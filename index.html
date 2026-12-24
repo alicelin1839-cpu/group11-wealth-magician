@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>理財魔術師：我的投資配方算算看</title>
+  <meta name="description" content="專為散戶打造的量化投資沙盒：自由調配台美股與 ETF 配方、相關性體檢、黃金比例最佳化、歷史情境參數模擬與下單股數試算。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-title-row">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          <h1>理財魔術師：我的投資配方算算看</h1>
+        </div>
+        <p class="brand-subtitle">在投入資金前，先看懂報酬、相關性與股災時的風險承受度</p>
+      </div>
+      <div class="header-controls">
+        <label class="control-group" for="budget-input">
+          <span class="control-label">預計投入本金 (NT$)</span>
+          <input id="budget-input" type="number" min="10000" step="10000" value="1000000" class="num-input" />
+        </label>
+        <label class="control-group" for="preset-select">
+          <span class="control-label">熱門配方範本</span>
+          <select id="preset-select" class="select-input"></select>
+        </label>
+        <button id="btn-privacy-toggle" type="button" class="btn btn-ghost" style="align-self:flex-end" aria-pressed="false">
+          👁 隱藏金額
+        </button>
+      </div>
+    </div>
+
+    <div class="quick-flow-bar">
+      <span class="flow-label">快速體驗：</span>
+      <button type="button" class="flow-step-btn" data-flow-step="mod2">① 調配配方與體檢</button>
+      <span class="flow-arrow">→</span>
+      <button type="button" class="flow-step-btn" data-flow-step="mod3">② 尋找黃金比例</button>
+      <span class="flow-arrow">→</span>
+      <button type="button" class="flow-step-btn" data-flow-step="mod4">③ 股災抗跌測試</button>
+      <span class="flow-arrow">→</span>
+      <button type="button" class="flow-step-btn" data-flow-step="exec">④ 產出下單股數</button>
+    </div>
+  </header>
+
+  <div role="note" style="max-width:1280px;margin:14px auto 0;padding:10px 16px;background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;color:#6b4e00;font-size:13px;line-height:1.6">
+    <strong>資料與合規說明：</strong>歷史月報酬期間 2020-08～2026-11（Yahoo Finance 月頻調整後價格，美股以月末匯率換算新台幣）；參考價與匯率為 2026-11-30，非即時報價。樣本報酬不是未來預測，本工具僅供學術研究與教育試算，不構成投資建議。
+  </div>
+  <main class="workspace-grid">
+    <!-- 左欄：調配我的投資配方 -->
+    <section class="card sandbox-panel" aria-labelledby="mod1-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="mod1-heading">調配我的投資配方</h2>
+          <p class="section-hint" style="margin:2px 0 0">自由搜尋台美股與 ETF，拖曳滑桿即時試算</p>
+        </div>
+        <div id="weight-sum-badge" class="weight-badge">總權重 100%</div>
+      </div>
+
+      <div class="search-box-wrap">
+        <label for="asset-search" class="sr-only">搜尋台美股或 ETF</label>
+        <input id="asset-search" type="search" placeholder="搜尋台股、美股或熱門 ETF (如 台積電、0050、NVDA、美債、黃金)..." autocomplete="off" />
+        <div id="search-results" class="search-dropdown hidden" role="listbox"></div>
+      </div>
+
+      <div class="quick-add-row" id="quick-add-chips"></div>
+      <div id="holdings-list" class="holdings-list"></div>
+
+      <div class="sandbox-actions">
+        <button id="btn-normalize" type="button" class="btn btn-secondary">自動湊滿 100%</button>
+        <button id="btn-equal" type="button" class="btn btn-secondary">平均分配</button>
+        <button id="btn-reset" type="button" class="btn btn-ghost">恢復預設</button>
+      </div>
+
+      <div class="allocation-visual">
+        <div id="donut-chart-wrap" class="donut-wrap"></div>
+        <div id="sector-legend" class="sector-legend"></div>
+      </div>
+
+      <div class="saved-recipes-box">
+        <div class="saved-header">
+          <h3>儲存我的專屬配方</h3>
+        </div>
+        <div class="save-form">
+          <input id="recipe-name-input" type="text" placeholder="替配方取個名字，例如：退休現金流" maxlength="32" />
+          <button id="btn-save-recipe" type="button" class="btn btn-primary">儲存</button>
+        </div>
+        <ul id="saved-recipes-list" class="saved-list"></ul>
+      </div>
+    </section>
+
+    <!-- 右欄：四大顧客旅程分頁 -->
+    <section class="analysis-column">
+      <div class="kpi-strip" aria-label="投資配方即時試算指標">
+        <div class="kpi-card">
+          <span class="kpi-label">樣本算術年化報酬</span>
+          <strong id="kpi-return" class="kpi-value positive">--</strong>
+          <span id="kpi-ret-money" class="kpi-sub">約 -- / 年</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">組合年化波動</span>
+          <strong id="kpi-vol" class="kpi-value">--</strong>
+          <span id="kpi-vol-tag" class="kpi-sub">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">投資性價比 (夏普值)</span>
+          <strong id="kpi-sharpe" class="kpi-value">--</strong>
+          <span id="kpi-sharpe-tag" class="kpi-sub">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">分散健康度</span>
+          <strong id="kpi-risk-status" class="kpi-value">--</strong>
+          <span id="kpi-risk-sub" class="kpi-sub">相關性即時掃描</span>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="mod2" role="tab" aria-selected="true">📊 風險與連動體檢</button>
+        <button type="button" class="tab-btn" data-tab="mod3" role="tab" aria-selected="false">✨ 黃金比例最佳化</button>
+        <button type="button" class="tab-btn" data-tab="mod4" role="tab" aria-selected="false">🛡 情境抗跌模擬</button>
+        <button type="button" class="tab-btn" data-tab="exec" role="tab" aria-selected="false">🧾 適配測驗與下單清單</button>
+      </div>
+
+      <!-- 分頁 1：風險與連動體檢 -->
+      <div id="tab-mod2" class="card tab-panel active">
+        <div class="panel-header">
+          <div>
+            <h2>貼心風險提醒與持股連動體檢</h2>
+            <p class="section-hint" style="margin:4px 0 0">檢查您買的多檔標的是否「表面分散、實際同漲同跌」，避免單一產業逆風時同步重挫。</p>
+          </div>
+        </div>
+        <div id="risk-warnings-container" class="warnings-list"></div>
+        <div class="mod2-grid">
+          <div class="matrix-section">
+            <h3>持股連動熱度表 (相關係數)</h3>
+            <p class="section-hint">數值越接近 +1.00 代表同漲同跌；負值代表具備避險互補效果。</p>
+            <div id="corr-matrix-wrap" class="table-scroll"></div>
+          </div>
+          <div class="sector-section">
+            <h3>產業配置比例</h3>
+            <p class="section-hint">建議單一產業不超過 50%，避免產業逆風導致同步重挫。</p>
+            <div id="sector-bars-wrap" class="sector-bars"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分頁 2：黃金比例最佳化 -->
+      <div id="tab-mod3" class="card tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>一鍵尋找投資黃金比例</h2>
+            <p class="section-hint" style="margin:4px 0 0">找出「相同風險下報酬最高」或「波動更穩健」的權重配比。</p>
+          </div>
+          <div class="opt-actions">
+            <button id="btn-apply-sharpe" type="button" class="btn btn-primary">✨ 一鍵套用黃金配比</button>
+            <button id="btn-apply-minvol" type="button" class="btn btn-secondary">🛡 套用安穩低波配比</button>
+            <button id="btn-restore-user" type="button" class="btn btn-ghost hidden">還原我的配比</button>
+          </div>
+        </div>
+
+        <div class="guardrail-control-bar">
+          <label for="cap-slider" class="guardrail-label">
+            <span>分散偏好｜單一標的最高上限：</span>
+            <strong id="cap-readout">40%</strong>
+          </label>
+          <input id="cap-slider" type="range" min="25" max="100" step="5" value="40" class="holding-slider" />
+          <span class="section-hint" style="margin:0">避免把雞蛋放在同一個籃子</span>
+        </div>
+
+        <div id="markowitz-comparison" class="comparison-grid"></div>
+
+        <div class="xai-section">
+          <h3>為什麼這樣調整？— 資金佔比 vs. 波動風險來源解析</h3>
+          <div id="xai-attribution-wrap" class="xai-grid"></div>
+        </div>
+
+        <div class="frontier-wrap">
+          <div class="frontier-header">
+            <h3>報酬與風險位置圖 (效率前緣)</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-current"></i>目前配比</span>
+              <span class="legend-item"><i class="dot dot-sharpe"></i>推薦黃金配比</span>
+              <span class="legend-item"><i class="dot dot-minvol"></i>安穩低波配比</span>
+            </div>
+          </div>
+          <div id="frontier-chart-wrap" class="svg-chart-box"></div>
+        </div>
+
+        <div class="weight-diff-section">
+          <h3>與常見投資方式比一比</h3>
+          <div id="baseline-table-wrap" class="table-scroll"></div>
+        </div>
+      </div>
+
+      <!-- 分頁 3：股災抗跌測試 -->
+      <div id="tab-mod4" class="card tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>歷史情境參數模擬（非真實回測）</h2>
+            <p class="section-hint" style="margin:4px 0 0">以寫入程式的情境衝擊參數，模擬三次重大市場震盪下可能的帳面虧損；非當年真實組合回測。</p>
+          </div>
+        </div>
+        <div id="stress-cards-grid" class="stress-cards-grid"></div>
+        <div class="stress-chart-panel">
+          <div class="stress-chart-header">
+            <h3 id="stress-chart-title">情境模擬淨值路徑對比 (初始 = 100)</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-market"></i>市場大盤</span>
+              <span class="legend-item"><i class="dot dot-portfolio"></i>我的投資配方</span>
+            </div>
+          </div>
+          <div id="stress-chart-wrap" class="svg-chart-box"></div>
+          <p id="stress-explanation" class="stress-explanation"></p>
+        </div>
+      </div>
+
+      <!-- 分頁 4：適配測驗與下單清單 -->
+      <div id="tab-exec" class="card tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>風險適配測驗與進場下單清單</h2>
+            <p class="section-hint" style="margin:4px 0 0">30 秒確認配方是否適合您的承受度，並直接換算台股張數／零股與美股股數。</p>
+          </div>
+        </div>
+        <div class="riskfit-box">
+          <h3>30 秒風險承受度小測驗</h3>
+          <div class="riskfit-questions">
+            <label class="rf-q">
+              <span>1. 預計投資期間</span>
+              <select id="rf-horizon" class="select-input">
+                <option value="1">1–3 年（短期資金）</option>
+                <option value="2" selected>3–7 年（中期累積）</option>
+                <option value="3">7 年以上（長期複利）</option>
+              </select>
+            </label>
+            <label class="rf-q">
+              <span>2. 可容忍的最大帳面回撤</span>
+              <select id="rf-dd" class="select-input">
+                <option value="1">-15% 以內（睡得著優先）</option>
+                <option value="2" selected>-30% 以內（可接受合理波動）</option>
+                <option value="3">-45% 以上（逢低加碼不恐慌）</option>
+              </select>
+            </label>
+            <label class="rf-q">
+              <span>3. 主要理財目標</span>
+              <select id="rf-goal" class="select-input">
+                <option value="1">保本與穩定配息</option>
+                <option value="2" selected>穩健打敗大盤波動</option>
+                <option value="3">追求長期最大成長</option>
+              </select>
+            </label>
+          </div>
+          <div id="riskfit-result-box" class="alert-box"></div>
+        </div>
+
+        <div class="order-sheet-box">
+          <div class="frontier-header">
+            <div>
+              <h3>進場買進股數試算表</h3>
+              <p class="section-hint" style="margin:0">依 2026-11-30 參考收盤價與匯率 1 USD = 32.9871 TWD 試算股數與手續費；非即時報價，下單前須以券商報價為準。本試算不構成投資建議。</p>
+            </div>
+            <div class="opt-actions" style="margin:0">
+              <button id="btn-export-csv" type="button" class="btn btn-secondary">下載下單表 (CSV)</button>
+              <button id="btn-copy-share" type="button" class="btn btn-primary">複製我的配方卡片</button>
+            </div>
+          </div>
+          <div id="order-sheet-table" class="table-scroll"></div>
+          <div id="order-sheet-summary" class="order-summary-strip"></div>
+          <div id="share-toast" class="share-toast hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="text-align:center;font-size:12px;color:var(--muted);padding:0 20px 24px">
+    投資一定有風險。資料期間 2020-08～2026-11，過去樣本績效與情境參數模擬不代表未來表現。本工具僅供學術研究與量化教育試算，不構成任何證券或 ETF 之買賣建議。
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
