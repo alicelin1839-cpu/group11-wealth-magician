@@ -371,3 +371,53 @@ h3 { margin: 0 0 6px; font-size: 14px; }
 .vpc-card li { margin-bottom: 5px; }
 .usability-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
 .ux-summary { font-size: 12px; color: var(--muted); }
+
+/* ===== v2 visual upgrade: midterm identity, refined ===== */
+:root{--bg:#e9eff6;--surface:#ffffff;--surface-alt:#f2f5f9;--border:#c3d5ec;--text:#12263f;--muted:#5d718c;--primary:#0b4a9f;--primary-hover:#083a7d;--primary-soft:#e8f0fa;--teal:#0e7c86;--gold:#c9a227;--navy:#0b1f3a;--shadow:0 10px 28px rgba(11,47,95,.09);--radius:20px}
+body{background:linear-gradient(180deg,#dfe9f5 0,#eef3f9 340px,#e9eff6 100%);font-size:14.5px}
+.app-header{background:transparent;border-bottom:none;padding:22px 24px 4px}
+.header-inner{background:linear-gradient(120deg,#ffffff 55%,#eef4fb);border:1.5px solid var(--primary);border-radius:28px;padding:22px 26px;box-shadow:var(--shadow)}
+.brand-eyebrow{font-size:11px;letter-spacing:.22em;color:var(--teal);font-weight:700;margin:0 0 4px}
+.brand-mark{color:var(--gold);font-size:22px}
+.brand-block h1{font-family:"Noto Serif TC","Songti TC",serif;font-size:27px;color:var(--primary);letter-spacing:.02em}
+.brand-subtitle{margin-left:32px;color:#33506f}
+.brand-quote{margin:6px 0 0 32px;font-size:12.5px;color:var(--muted)}
+.control-label{color:var(--primary);font-weight:700;letter-spacing:.04em}
+.num-input,.select-input,.search-box-wrap input,.save-form input{border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;background:#fbfdff}
+.quick-flow-bar{max-width:1400px;margin:14px auto 0;padding:12px 18px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(11,47,95,.06)}
+.flow-step-btn{background:var(--surface-alt);border:1.5px solid var(--border);padding:6px 14px;transition:.15s}
+.flow-step-btn:hover{background:var(--primary);border-color:var(--primary);transform:translateY(-1px)}
+.compliance-note{max-width:1280px;margin:14px auto 0;padding:11px 18px;background:#fdf6e3;border:1px solid #e3cf8f;border-left:5px solid var(--gold);border-radius:14px;color:#5f4b08;font-size:13px;line-height:1.65}
+.card{border:1.5px solid var(--border);border-radius:24px;padding:22px}
+.panel-header h2{font-family:"Noto Serif TC","Songti TC",serif;font-size:19px;color:var(--primary)}
+h3{color:var(--navy)}
+.holding-row{background:linear-gradient(180deg,#f7fafd,#eef3f9);border:1.5px solid var(--border);border-radius:16px;padding:12px 14px}
+.holding-slider{accent-color:var(--primary);height:6px}
+.btn{border-radius:999px;padding:8px 16px;transition:.15s}
+.btn-primary{background:linear-gradient(120deg,var(--primary),#0d63c4);box-shadow:0 6px 14px rgba(11,74,159,.25)}
+.btn-primary:hover{transform:translateY(-1px)}
+.btn-secondary{border-color:var(--border)}
+.chip-btn{border:1.5px solid var(--border);background:#fff}
+.allocation-visual,.saved-item,.riskfit-box,.order-sheet-box,.pipe-demo-box,.finops-box,.usability-box,.vpc-card{border:1.5px solid var(--border);border-radius:18px;background:linear-gradient(180deg,#f8fbfe,#eef3f9)}
+.kpi-card{border:1.5px solid var(--border);border-radius:20px;padding:16px 18px;position:relative;overflow:hidden}
+.kpi-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--primary)}
+.kpi-card:nth-child(2)::before{background:var(--teal)}
+.kpi-card:nth-child(3)::before{background:var(--gold)}
+.kpi-card:nth-child(4)::before{background:#7aa7d9}
+.kpi-label{letter-spacing:.06em;font-weight:700;color:var(--muted)}
+.kpi-value{font-size:27px;color:var(--primary)}
+.tab-bar{background:rgba(255,255,255,.85);border:1.5px solid var(--border);border-radius:999px;padding:5px}
+.tab-btn{border:none;background:transparent;border-radius:999px;padding:9px 16px}
+.tab-btn.active{background:linear-gradient(120deg,var(--navy),var(--primary));box-shadow:0 5px 12px rgba(11,47,95,.25)}
+.alert-box{border-radius:16px}
+.comp-card,.guardrail-card,.audit-card,.xai-card,.stress-card{border:1.5px solid var(--border);border-radius:18px;background:linear-gradient(180deg,#f8fbfe,#eef3f9)}
+.comp-card.highlight{background:linear-gradient(135deg,#0a4a8a,#0b2f5f);border-color:#0a4a8a}
+.svg-chart-box{border:1.5px solid var(--border);border-radius:18px;background:#fbfdff}
+.diff-table th{background:var(--navy);color:#fff;padding:10px}
+.diff-table td{padding:9px 10px}
+.diff-table tr:nth-child(even) td{background:var(--surface-alt)}
+.corr-table th{background:var(--primary-soft);color:var(--primary)}
+.guardrail-control-bar{border:1.5px solid var(--border);border-radius:16px;background:#eef6f7}
+.stress-explanation{background:linear-gradient(120deg,#0a4a8a,#0b2f5f);color:#fff;border-radius:16px;padding:14px 16px}
+.site-footer{max-width:1280px;margin:0 auto 28px;padding:16px 22px;background:linear-gradient(120deg,var(--navy),#0a4a8a);color:#dbe7f5;border-radius:20px;text-align:center;font-size:12.5px;line-height:1.7}
+@media(max-width:780px){.brand-block h1{font-size:22px}.header-inner{padding:18px}.quick-flow-bar{border-radius:20px}.kpi-value{font-size:22px}}
