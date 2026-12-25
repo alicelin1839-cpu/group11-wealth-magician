@@ -5,7 +5,6 @@ import { normalizeWeights } from './quant-engine.js';
  * 落地執行 Step 1：個人化風險體適能測驗 (RiskFit Check)
  */
 export function evaluateRiskFit(answers, portfolioVol, portfolioMdd2008) {
-  // answers: { horizon: 1..3, drawdownTolerance: 1..3, goal: 1..3 }
   const score = (answers.horizon || 2) + (answers.drawdownTolerance || 2) + (answers.goal || 2);
 
   let profile;
@@ -38,17 +37,19 @@ export function evaluateRiskFit(answers, portfolioVol, portfolioMdd2008) {
     };
   }
 
+  const hasMdd2008 = Number.isFinite(portfolioMdd2008);
   const volOk = portfolioVol <= profile.maxVol;
-  const mddOk = portfolioMdd2008 >= profile.maxMdd;
+  const mddOk = hasMdd2008 ? portfolioMdd2008 >= profile.maxMdd : true;
   const matched = volOk && mddOk;
 
   let matchMessage = '';
   if (matched) {
-    matchMessage = `✓ 目前配方完全符合您的「${profile.label}」風險體適能（組合波動 ${(portfolioVol * 100).toFixed(1)}% ≤ ${(profile.maxVol * 100).toFixed(0)}%）。`;
+    const mddNote = hasMdd2008 ? '' : '（2008 年區間所選標的皆未上市，略過該項回撤檢核）';
+    matchMessage = `✓ 目前配方完全符合您的「${profile.label}」風險體適能（組合波動 ${(portfolioVol * 100).toFixed(1)}% ≤ ${(profile.maxVol * 100).toFixed(0)}%）${mddNote}。`;
   } else {
     const issues = [];
     if (!volOk) issues.push(`組合波動 ${(portfolioVol * 100).toFixed(1)}% 高於上限 ${(profile.maxVol * 100).toFixed(0)}%`);
-    if (!mddOk) issues.push(`2008 壓力回撤 ${(portfolioMdd2008 * 100).toFixed(1)}% 深於容忍底線 ${(profile.maxMdd * 100).toFixed(0)}%`);
+    if (!mddOk) issues.push(`2008 真實回測回撤 ${(portfolioMdd2008 * 100).toFixed(1)}% 深於容忍底線 ${(profile.maxMdd * 100).toFixed(0)}%`);
     matchMessage = `⚠ 風險超標提醒：${issues.join('，')}。建議一鍵套用馬可維茲最低風險配比或防禦範例。`;
   }
 
@@ -84,7 +85,6 @@ export function buildActionableOrderSheet(assets, rawWeights, budgetTwd, usdTwdR
       displayOrder = `${exactShares} 股 (US)`;
     }
 
-    // 台股電子下單 6 折約 0.0855% (低消 20 元)；美股複委託/券商估算 0.10%
     const estFeeTwd = exactShares > 0 ? Math.max(isTw ? 20 : 30, Math.round(actualTwd * (isTw ? 0.000855 : 0.001))) : 0;
     totalAllocatedTwd += actualTwd;
     totalFeeTwd += estFeeTwd;
@@ -128,22 +128,22 @@ export function formatOrderSheetCsv(orderSheet, privacyMode = false) {
 }
 
 export function formatDesensitizedShareSummary(assets, weights, metrics, stress2008, privacyMode = true) {
+  const stressLine =
+    stress2008 && stress2008.available
+      ? `真實歷史區間回測 (${stress2008.scenario.period})：組合最大回撤 ${(stress2008.portfolioMaxDrawdown * 100).toFixed(1)}%（基準 0050+SPY ${(stress2008.marketMaxDrawdown * 100).toFixed(1)}%）`
+      : '真實歷史區間回測 (2008 金融海嘯)：所選標的於該期間皆尚未上市，無法回測';
+
   const lines = [
     '【理財魔術師｜我的量化投資配方報告】',
     `配置比例：${assets.map((a, i) => `${a.shortName} ${(weights[i] * 100).toFixed(1)}%`).join(' / ')}`,
     `樣本算術年化報酬（非未來預測）：${(metrics.expectedReturn * 100).toFixed(1)}%｜年化波動：${(metrics.volatility * 100).toFixed(1)}%｜夏普值：${metrics.sharpeRatio.toFixed(2)}`,
-    `歷史情境參數模擬 (2008 情境假設)：組合模擬最大回撤 ${(stress2008.portfolioMaxDrawdown * 100).toFixed(1)}%（大盤 -50.0%）`,
+    stressLine,
     privacyMode ? '隱私保護：已開啟個人本金與下單張數脫敏遮罩' : '附註：含完整資金試算',
-    '※ 本報告僅供學術研究與量化教育試算，不構成任何投資建議。',
+    '※ 月頻資料無法呈現月內回撤、未計交易成本與稅負，歷史績效不代表未來表現；本報告不構成任何投資建議。',
   ];
   return lines.join('\n');
 }
 
-/**
- * 商業可行性試算（情境假設，非已驗證營收）
- * 預設為基準情境；呼叫端可傳入保守情境參數。成本包含固定基礎設施、
- * 變動運算、資料授權與客服/維護分攤，避免只計伺服器而高估毛利。
- */
 export function computeBusinessModelFinOps({
   mau = 5000,
   proConversionPct = 3,
@@ -164,14 +164,12 @@ export function computeBusinessModelFinOps({
   const totalMonthlyRevenue = subRevenue + brokerRevenue;
   const variableComputeCost = Math.round((mau / 1000) * variableCostPerThousandMau);
   const totalMonthlyCost = fixedInfraCost + dataLicenseCost + supportCost + variableComputeCost;
-  // 對照情境假設：若每次互動改呼叫雲端 LLM，粗估每月成本；僅供架構成本比較。
   const traditionalLlmMonthlyCost = Math.round(mau * 6 * 0.45);
   const netProfit = totalMonthlyRevenue - totalMonthlyCost;
   const grossMargin = totalMonthlyRevenue > 0 ? netProfit / totalMonthlyRevenue : 0;
-  // LTV 只計訂閱收入，避免把一次性導流收入灌入每位付費用戶價值。
   const ltvTwd = proPriceTwd * retentionMonths;
   const ltvCacRatio = cacTwd > 0 ? ltvTwd / cacTwd : 0;
-  const breakEvenPaidUsers = Math.ceil(totalMonthlyCost / Math.max(1, proPriceTwd)); // 不計導流收入的保守損益兩平付費用戶數
+  const breakEvenPaidUsers = Math.ceil(totalMonthlyCost / Math.max(1, proPriceTwd));
   return {
     paidUsers, subRevenue, brokerLeads, brokerRevenue, totalMonthlyRevenue,
     fixedInfraCost, dataLicenseCost, supportCost, variableComputeCost,

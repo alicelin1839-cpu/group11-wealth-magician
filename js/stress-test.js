@@ -1,45 +1,19 @@
+import { CRISIS_WINDOWS_DATASET } from './crisis-windows-data.js';
 import { normalizeWeights } from './quant-engine.js';
 
 /**
- * 模組四：歷史情境參數模擬 (Scenario Stress Simulation)
- * 情境跌幅與路徑為寫入程式的假設參數，非當年真實組合回測。
- * normalizedCurve: 0 (起點 100%) 到 1 (谷底最大衝擊)，正值代表反彈或復甦比例
+ * 模組四：真實歷史區間回測 (Empirical Crisis Window Backtest)
+ * 讀取由 scripts/data_pipeline.py 產生之真實歷史新台幣月報酬（2007-01 起），
+ * 計算固定權重、每月再平衡之淨值走勢與最大回撤（MDD），並與基準組合（50% 0050.TW + 50% SPY）對比。
  */
 export const STRESS_SCENARIOS = [
-  {
-    id: 'crisis2008',
-    name: '2008 金融海嘯',
-    englishName: 'Financial Crisis',
-    period: '2007/10 – 2010/06',
-    marketMaxDrawdown: -0.5,
-    description: '雷曼兄弟倒閉引發全球流動性危機，大盤腰斬 50%，唯高評級美債與黃金發揮強力避險保護。',
-    labels: ['07/10', '08/01', '08/04', '08/07', '08/10', '08/12', '09/03', '09/06', '09/09', '09/12', '10/03', '10/06'],
-    // 0 -> 1.0 (谷底 -50%) -> 0.45 (逐步修復)
-    curve: [0, 0.14, 0.24, 0.42, 0.78, 0.88, 1.0, 0.76, 0.62, 0.52, 0.44, 0.38],
-  },
-  {
-    id: 'covid2020',
-    name: '2020 疫情大跌',
-    englishName: 'COVID Shock',
-    period: '2020/02 – 2020/12',
-    marketMaxDrawdown: -0.35,
-    description: 'COVID-19 全球封城造成極端恐慌拋售，一個月內暴跌 35%，隨後各國寬鬆救市呈現 V 型反轉。',
-    labels: ['20/01', '20/02', '20/03', '20/04', '20/05', '20/06', '20/08', '20/10', '20/12'],
-    curve: [0, 0.22, 1.0, 0.58, 0.40, 0.28, 0.08, 0.04, -0.08],
-  },
-  {
-    id: 'rateHike2022',
-    name: '2022 暴力升息熊市',
-    englishName: 'Rate Hike Bear',
-    period: '2022/01 – 2023/06',
-    marketMaxDrawdown: -0.25,
-    description: '聯準會急速升息對抗通膨，出現罕見「股債雙殺」，科技成長股與長天期美債皆承受顯著回撤。',
-    labels: ['22/01', '22/03', '22/05', '22/07', '22/09', '22/10', '22/12', '23/03', '23/06'],
-    curve: [0, 0.36, 0.68, 0.52, 0.92, 1.0, 0.84, 0.60, 0.34],
-  },
+  CRISIS_WINDOWS_DATASET.windows.crisis2008,
+  CRISIS_WINDOWS_DATASET.windows.covid2020,
+  CRISIS_WINDOWS_DATASET.windows.rateHike2022,
 ];
 
 function computeMaxDrawdown(values) {
+  if (!values || values.length === 0) return 0;
   let peak = values[0];
   let maxDd = 0;
   for (let i = 1; i < values.length; i++) {
@@ -50,52 +24,110 @@ function computeMaxDrawdown(values) {
   return maxDd;
 }
 
+function buildNavPath(monthlyReturnsList, weights) {
+  if (!monthlyReturnsList || monthlyReturnsList.length === 0) return [100];
+  const T = monthlyReturnsList[0].length;
+  const path = [100];
+  let nav = 100;
+  for (let t = 0; t < T; t++) {
+    let portRet = 0;
+    for (let i = 0; i < monthlyReturnsList.length; i++) {
+      portRet += weights[i] * monthlyReturnsList[i][t];
+    }
+    nav *= 1 + portRet;
+    path.push(Number(nav.toFixed(4)));
+  }
+  return path;
+}
+
 /**
- * 以假設衝擊參數模擬單一歷史情境對當前投資組合的影響
+ * 以真實歷史月報酬回測單一危機區間對投資組合的影響
+ * - 若組合包含尚未上市之標的，自動排除並將剩餘已上市標的權重正規化至 100%
+ * - 若所有標的於該期間皆尚未上市，回傳 available: false 之友善狀態
  */
 export function simulateScenario(scenario, assets, rawWeights, investmentAmount = 1000000) {
   const weights = normalizeWeights(rawWeights);
-  const steps = scenario.curve.length;
+  const returnsMap = scenario.monthlyReturns || {};
+  const T = scenario.dates ? scenario.dates.length : 0;
 
-  const marketPath = scenario.curve.map((c) => 100 * (1 + scenario.marketMaxDrawdown * c));
-  const portfolioPath = new Array(steps).fill(0);
+  // 基準組合：50% 0050.TW + 50% SPY
+  const benchTickers = ['0050.TW', 'SPY'].filter((t) => Array.isArray(returnsMap[t]) && returnsMap[t].length === T);
+  const benchWeights = benchTickers.length > 0 ? benchTickers.map(() => 1 / benchTickers.length) : [];
+  const marketPath = benchTickers.length > 0
+    ? buildNavPath(benchTickers.map((t) => returnsMap[t]), benchWeights)
+    : Array(T + 1).fill(100);
+  const marketMaxDrawdown = computeMaxDrawdown(marketPath);
 
-  for (let t = 0; t < steps; t++) {
-    const c = scenario.curve[t];
-    let portVal = 0;
-    for (let i = 0; i < assets.length; i++) {
-      const shock = assets[i].stressShocks[scenario.id] ?? scenario.marketMaxDrawdown;
-      // 單一資產價值不可低於 5%
-      const assetVal = Math.max(5, 100 * (1 + shock * c));
-      portVal += weights[i] * assetVal;
+  const includedAssets = [];
+  const includedRawWeights = [];
+  const excludedTickers = [];
+
+  for (let i = 0; i < assets.length; i++) {
+    const asset = assets[i];
+    const series = returnsMap[asset.ticker];
+    if (Array.isArray(series) && series.length === T && series.every((v) => Number.isFinite(v))) {
+      includedAssets.push({ asset, series });
+      includedRawWeights.push(weights[i]);
+    } else {
+      excludedTickers.push(asset.ticker);
     }
-    portfolioPath[t] = portVal;
   }
 
-  const portfolioMaxDrawdown = computeMaxDrawdown(portfolioPath);
-  const marketMaxDrawdown = computeMaxDrawdown(marketPath);
-  const bufferVsMarket = portfolioMaxDrawdown - marketMaxDrawdown; // 正值代表跌得比大盤少
+  // 所有選擇的標的於該區間皆尚未上市
+  if (includedAssets.length === 0) {
+    return {
+      scenario,
+      available: false,
+      marketPath,
+      portfolioPath: [],
+      marketMaxDrawdown,
+      portfolioMaxDrawdown: null,
+      bufferVsMarket: null,
+      estimatedLossAmount: null,
+      estimatedMarketLossAmount: Math.round(investmentAmount * Math.abs(marketMaxDrawdown)),
+      savedAmount: null,
+      includedTickers: [],
+      excludedTickers,
+      effectiveWeights: {},
+      riskLevel: 'unavailable',
+      riskBadge: '無法回測',
+      riskExplanation: `您所選的標的全部於「${scenario.name}」（${scenario.period}）尚未上市，無法進行該區間的真實歷史回測。`,
+    };
+  }
 
+  const renormalizedWeights = normalizeWeights(includedRawWeights);
+  const portfolioPath = buildNavPath(
+    includedAssets.map((x) => x.series),
+    renormalizedWeights
+  );
+
+  const portfolioMaxDrawdown = computeMaxDrawdown(portfolioPath);
+  const bufferVsMarket = portfolioMaxDrawdown - marketMaxDrawdown;
   const estimatedLossAmount = Math.round(investmentAmount * Math.abs(portfolioMaxDrawdown));
   const estimatedMarketLossAmount = Math.round(investmentAmount * Math.abs(marketMaxDrawdown));
   const savedAmount = estimatedMarketLossAmount - estimatedLossAmount;
 
+  const effectiveWeights = Object.fromEntries(
+    includedAssets.map((x, idx) => [x.asset.ticker, Number(renormalizedWeights[idx].toFixed(6))])
+  );
+
   let riskLevel = 'moderate';
   let riskBadge = '風險適中';
-  let riskExplanation = '您的配置在該次危機中回撤與大盤相近，建議確認自身能否承受此波帳面虧損。';
+  let riskExplanation = '您的配置在該次真實歷史回測中回撤與大盤基準（0050+SPY）相近，建議確認自身能否承受此波帳面波動。';
 
-  if (bufferVsMarket >= 0.12) {
+  if (bufferVsMarket >= 0.1) {
     riskLevel = 'protected';
     riskBadge = '防護力優異';
-    riskExplanation = `抗跌效果顯著！相較大盤最大跌幅 ${(marketMaxDrawdown * 100).toFixed(0)}%，您的沙盒配置僅回撤 ${(portfolioMaxDrawdown * 100).toFixed(1)}%，大幅減輕恐慌拋售壓力。`;
+    riskExplanation = `抗跌效果顯著！相較基準（50% 0050 + 50% SPY）回撤 ${(marketMaxDrawdown * 100).toFixed(1)}%，您的組合僅回撤 ${(portfolioMaxDrawdown * 100).toFixed(1)}%。`;
   } else if (portfolioMaxDrawdown <= -0.45) {
     riskLevel = 'severe';
     riskBadge = '劇烈回撤警示';
-    riskExplanation = `情境參數下模擬最大虧損達 ${(Math.abs(portfolioMaxDrawdown) * 100).toFixed(1)}%（約損失 NT$ ${estimatedLossAmount.toLocaleString()}），建議加入債券或黃金降低尾部風險。`;
+    riskExplanation = `真實歷史區間最大回撤達 ${(Math.abs(portfolioMaxDrawdown) * 100).toFixed(1)}%（約損失 NT$ ${estimatedLossAmount.toLocaleString()}），建議加入債券或黃金降低尾部風險。`;
   }
 
   return {
     scenario,
+    available: true,
     marketPath,
     portfolioPath,
     marketMaxDrawdown,
@@ -104,6 +136,9 @@ export function simulateScenario(scenario, assets, rawWeights, investmentAmount 
     estimatedLossAmount,
     estimatedMarketLossAmount,
     savedAmount,
+    includedTickers: includedAssets.map((x) => x.asset.ticker),
+    excludedTickers,
+    effectiveWeights,
     riskLevel,
     riskBadge,
     riskExplanation,

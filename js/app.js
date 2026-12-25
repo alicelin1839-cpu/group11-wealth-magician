@@ -506,10 +506,10 @@ function renderModule4(stressResults) {
         <span class="stress-card-title">${res.scenario.name}</span>
         <span class="stress-badge ${res.riskLevel}">${res.riskBadge}</span>
       </div>
-      <div class="stress-period">${res.scenario.period}</div>
-      <div class="stress-dd-row"><span>情境大盤跌幅假設</span><strong>${fmtPct(res.marketMaxDrawdown)}</strong></div>
-      <div class="stress-dd-row"><span>🛡 我的配方模擬跌幅</span><strong style="color:#0b4a9f">${fmtPct(res.portfolioMaxDrawdown)}</strong></div>
-      <div class="stress-dd-row" style="font-size:12px;color:#5a6a85;margin-top:6px;"><span>模擬最大縮水</span><span>${fmtMoney(res.estimatedLossAmount)}</span></div>
+      <div class="stress-period">真實回測區間：${res.scenario.period}</div>
+      <div class="stress-dd-row"><span>基準 (0050+SPY) 回撤</span><strong>${fmtPct(res.marketMaxDrawdown)}</strong></div>
+      <div class="stress-dd-row"><span>🛡 我的配方真實回撤</span><strong style="color:#0b4a9f">${res.available ? fmtPct(res.portfolioMaxDrawdown) : '無法回測'}</strong></div>
+      <div class="stress-dd-row" style="font-size:12px;color:#5a6a85;margin-top:6px;"><span>${res.available ? '回測最大縮水' : '原因'}</span><span>${res.available ? fmtMoney(res.estimatedLossAmount) : '所選標的皆未上市'}</span></div>
     </button>`
     )
     .join('');
@@ -524,14 +524,37 @@ function renderModule4(stressResults) {
     );
 
   const active = stressResults.find((r) => r.scenario.id === state.selectedStressId) || stressResults[0];
-  $('stress-chart-title').textContent = `${active.scenario.name} — 情境模擬淨值路徑對比`;
+  $('stress-chart-title').textContent = `${active.scenario.name}（${active.scenario.period}）— 真實歷史區間回測淨值走勢 (初始 = 100)`;
+
+  const noticeEl = $('stress-excluded-notice');
+  if (noticeEl) {
+    if (!active.available) {
+      noticeEl.className = 'alert-box alert-medium';
+      noticeEl.textContent = `⚠ 您所選擇的所有標的於「${active.scenario.name}」（${active.scenario.period}）尚未上市，無法進行真實歷史回測。`;
+      noticeEl.classList.remove('hidden');
+    } else if (active.excludedTickers && active.excludedTickers.length > 0) {
+      const names = active.excludedTickers.map((t) => `${ASSET_MAP[t]?.shortName || t} (${t})`).join('、');
+      noticeEl.className = 'alert-box alert-medium';
+      noticeEl.textContent = `ℹ 已自動排除該期間尚未上市之標的（${names}），並依剩餘標的權重重新調整為 100% 計算。`;
+      noticeEl.classList.remove('hidden');
+    } else {
+      noticeEl.classList.add('hidden');
+    }
+  }
+
   $('stress-explanation').textContent = `${active.scenario.description} ${active.riskExplanation}`;
+
+  if (!active.available) {
+    $('stress-chart-wrap').innerHTML = `<div class="alert-box" style="text-align:center;padding:32px 16px;">該歷史區間（${active.scenario.period}）所有已選標的皆尚未上市，請選擇其他標的或切換至較近期的危機區間檢視。</div>`;
+    return;
+  }
 
   const W = 640, H = 220, pad = { top: 18, right: 20, bottom: 32, left: 44 };
   const allV = [...active.marketPath, ...active.portfolioPath];
   const minY = Math.min(45, Math.floor(Math.min(...allV) / 5) * 5);
   const maxY = Math.max(105, Math.ceil(Math.max(...allV) / 5) * 5);
-  const len = active.scenario.labels.length;
+  const len = active.portfolioPath.length;
+  const xLabels = ['起點', ...(active.scenario.labels || [])];
   const sx = (i) => pad.left + (i / Math.max(1, len - 1)) * (W - pad.left - pad.right);
   const sy = (v) => H - pad.bottom - ((v - minY) / Math.max(1, maxY - minY)) * (H - pad.top - pad.bottom);
 
@@ -541,14 +564,16 @@ function renderModule4(stressResults) {
     .filter((v) => v >= minY && v <= maxY)
     .map((v) => `<line x1="${pad.left}" y1="${sy(v)}" x2="${W - pad.right}" y2="${sy(v)}" stroke="#e2e8f0" stroke-dasharray="${v === 100 ? 'none' : '3 3'}" /><text x="${pad.left - 8}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="#5a6a85">${v}</text>`)
     .join('');
-  const xLbl = active.scenario.labels
-    .map((l, i) => (i % 2 === 0 || i === len - 1 ? `<text x="${sx(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5a6a85">${l}</text>` : ''))
+  const step = Math.max(1, Math.floor(len / 6));
+  const xLbl = xLabels
+    .map((l, i) => (i % step === 0 || i === len - 1 ? `<text x="${sx(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5a6a85">${l}</text>` : ''))
     .join('');
   $('stress-chart-wrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:460px;max-height:230px">${grid}${xLbl}<path d="${mD}" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="5 4" /><path d="${pD}" fill="none" stroke="#0b4a9f" stroke-width="3" /></svg>`;
 }
 
 function renderExecutionTab(assets, metrics, stress2008) {
-  const rf = evaluateRiskFit(state.riskFitAnswers, metrics.volatility, stress2008.portfolioMaxDrawdown);
+  const mdd2008 = stress2008 && stress2008.available ? stress2008.portfolioMaxDrawdown : null;
+  const rf = evaluateRiskFit(state.riskFitAnswers, metrics.volatility, mdd2008);
   const rfBox = $('riskfit-result-box');
   rfBox.className = `alert-box ${rf.matched ? 'alert-ok' : 'alert-medium'}`;
   rfBox.innerHTML = `
