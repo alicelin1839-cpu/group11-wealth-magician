@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>理財魔術師：我的投資配方算算看</title>
-  <meta name="description" content="專為散戶打造的量化投資沙盒：自由調配台美股與 ETF 配方、相關性體檢、黃金比例最佳化、歷史情境參數模擬與下單股數試算。" />
+  <meta name="description" content="專為散戶打造的量化投資沙盒：自由調配台美股與 ETF 配方、相關性體檢、黃金比例最佳化、真實歷史區間回測與下單股數試算。" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -40,14 +40,14 @@
       <span class="flow-arrow">→</span>
       <button type="button" class="flow-step-btn" data-flow-step="mod3">② 尋找黃金比例</button>
       <span class="flow-arrow">→</span>
-      <button type="button" class="flow-step-btn" data-flow-step="mod4">③ 股災抗跌測試</button>
+      <button type="button" class="flow-step-btn" data-flow-step="mod4">③ 股災真實回測</button>
       <span class="flow-arrow">→</span>
       <button type="button" class="flow-step-btn" data-flow-step="exec">④ 產出下單股數</button>
     </div>
   </header>
 
   <div role="note" class="compliance-note">
-    <strong>資料與合規說明：</strong>歷史月報酬期間 2020-08～2026-11（Yahoo Finance 月頻調整後價格，美股以月末匯率換算新台幣）；參考價與匯率為 2026-11-30，非即時報價。樣本報酬不是未來預測，本工具僅供學術研究與教育試算，不構成投資建議。
+    <strong>資料與合規說明：</strong>主樣本歷史月報酬期間 2020-08～2026-11（Yahoo Finance 月頻調整後價格，美股以月末匯率換算新台幣）；參考價與匯率為 2026-11-30，非即時報價。危機區間採用真實歷史月頻資料回測，月頻資料無法呈現月內回撤、未計交易成本與稅負，歷史績效不代表未來表現。本工具僅供學術研究與教育試算，不構成投資建議。
   </div>
   <main class="workspace-grid">
     <!-- 左欄：調配我的投資配方 -->
@@ -120,7 +120,7 @@
       <div class="tab-bar" role="tablist">
         <button type="button" class="tab-btn active" data-tab="mod2" role="tab" aria-selected="true">📊 風險與連動體檢</button>
         <button type="button" class="tab-btn" data-tab="mod3" role="tab" aria-selected="false">✨ 黃金比例最佳化</button>
-        <button type="button" class="tab-btn" data-tab="mod4" role="tab" aria-selected="false">🛡 情境抗跌模擬</button>
+        <button type="button" class="tab-btn" data-tab="mod4" role="tab" aria-selected="false">🛡 真實歷史區間回測</button>
         <button type="button" class="tab-btn" data-tab="exec" role="tab" aria-selected="false">🧾 適配測驗與下單清單</button>
       </div>
 
@@ -195,20 +195,21 @@
         </div>
       </div>
 
-      <!-- 分頁 3：股災抗跌測試 -->
+      <!-- 分頁 3：真實歷史區間回測 -->
       <div id="tab-mod4" class="card tab-panel">
         <div class="panel-header">
           <div>
-            <h2>歷史情境參數模擬（非真實回測）</h2>
-            <p class="section-hint" style="margin:4px 0 0">以寫入程式的情境衝擊參數，模擬三次重大市場震盪下可能的帳面虧損；非當年真實組合回測。</p>
+            <h2>真實歷史區間回測（固定權重、每月再平衡）</h2>
+            <p class="section-hint" style="margin:4px 0 0">使用 Yahoo Finance 真實歷史月頻調整後價格（換算新台幣）回測三大股災區間；月頻資料無法呈現月內回撤、未計交易成本與稅負，歷史績效不代表未來表現。</p>
           </div>
         </div>
         <div id="stress-cards-grid" class="stress-cards-grid"></div>
+        <div id="stress-excluded-notice" class="alert-box alert-medium hidden" style="margin-bottom:12px"></div>
         <div class="stress-chart-panel">
           <div class="stress-chart-header">
-            <h3 id="stress-chart-title">情境模擬淨值路徑對比 (初始 = 100)</h3>
+            <h3 id="stress-chart-title">真實歷史區間回測淨值走勢 (初始 = 100)</h3>
             <div class="chart-legend">
-              <span class="legend-item"><i class="dot dot-market"></i>市場大盤</span>
+              <span class="legend-item"><i class="dot dot-market"></i>基準組合 (0050+SPY)</span>
               <span class="legend-item"><i class="dot dot-portfolio"></i>我的投資配方</span>
             </div>
           </div>
@@ -276,7 +277,7 @@
   </main>
 
   <footer class="site-footer">
-    投資一定有風險。資料期間 2020-08～2026-11，過去樣本績效與情境參數模擬不代表未來表現。本工具僅供學術研究與量化教育試算，不構成任何證券或 ETF 之買賣建議。
+    投資一定有風險。主樣本資料期間 2020-08～2026-11，危機區間回測採用真實歷史月頻資料；月頻資料無法呈現月內回撤、未計交易成本與稅負，歷史績效不代表未來表現。本工具僅供學術研究與量化教育試算，不構成任何證券或 ETF 之買賣建議。
   </footer>
 
   <script type="module" src="./js/app.js"></script>
