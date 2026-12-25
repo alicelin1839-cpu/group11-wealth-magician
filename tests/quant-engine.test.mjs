@@ -15,7 +15,7 @@ import {
   projectOntoCappedSimplex,
   computeTurnover,
 } from '../js/markowitz.js';
-import { runAllStressTests } from '../js/stress-test.js';
+import { runAllStressTests, simulateScenario } from '../js/stress-test.js';
 import { cleanCsvPipeline, SAMPLE_DIRTY_CSV } from '../js/data-pipeline.js';
 import { computeRiskAttribution, generateXaiRationales, evaluateSafetyGuardrails } from '../js/xai-guardrails.js';
 import {
@@ -140,14 +140,51 @@ test('XAI Euler risk contribution sums to 100% and safety guardrails evaluate cl
   assert.equal(gates.length, 3);
 });
 
+test('Empirical crisis window backtest handles unlisted exclusions, weight re-normalization, and all-unlisted gracefully', () => {
+  const mockScenario = {
+    id: 'mock2008',
+    name: 'Mock 2008',
+    period: '2007/10 – 2007/12',
+    dates: ['2007-10', '2007-11', '2007-12'],
+    labels: ['07/10', '07/11', '07/12'],
+    description: 'Unit test scenario',
+    monthlyReturns: {
+      '0050.TW': [-0.1, -0.1, 0.05],
+      SPY: [-0.2, 0.1, 0.0],
+      '2330.TW': [-0.15, 0.05, 0.02],
+      // 00878.TW 故意留空模擬尚未上市
+    },
+  };
+
+  // 部分未上市：00878.TW 應被排除，SPY 與 2330.TW 依原比例 (30:30 -> 50:50) 正規化
+  const partialRes = simulateScenario(
+    mockScenario,
+    [ASSET_MAP['SPY'], ASSET_MAP['2330.TW'], ASSET_MAP['00878.TW']],
+    [30, 30, 40],
+    1000000
+  );
+  assert.equal(partialRes.available, true);
+  assert.deepEqual(partialRes.excludedTickers, ['00878.TW']);
+  assert.ok(Math.abs(partialRes.effectiveWeights['SPY'] - 0.5) < 1e-6);
+  assert.ok(Math.abs(partialRes.effectiveWeights['2330.TW'] - 0.5) < 1e-6);
+  assert.equal(partialRes.portfolioPath.length, 4);
+
+  // 全數未上市：應回傳 available: false 不報錯
+  const noneRes = simulateScenario(mockScenario, [ASSET_MAP['00878.TW']], [100], 1000000);
+  assert.equal(noneRes.available, false);
+  assert.equal(noneRes.portfolioMaxDrawdown, null);
+  assert.deepEqual(noneRes.excludedTickers, ['00878.TW']);
+});
+
 test('Stress tests, RiskFit, Order Sheet, Desensitization, and Business FinOps work accurately', () => {
   const defAssets = [ASSET_MAP['SPY'], ASSET_MAP['IEF'], ASSET_MAP['GLD']];
   const defWeights = [0.3, 0.5, 0.2];
   const stress = runAllStressTests(defAssets, defWeights, 1000000);
   const s2008 = stress.find((r) => r.scenario.id === 'crisis2008');
-  assert.ok(Math.abs(s2008.marketMaxDrawdown - -0.5) < 1e-6);
+  assert.equal(s2008.available, true);
+  assert.ok(Number.isFinite(s2008.portfolioMaxDrawdown));
 
-  const rf = evaluateRiskFit({ horizon: 1, drawdownTolerance: 1, goal: 1 }, 0.30, -0.45);
+  const rf = evaluateRiskFit({ horizon: 1, drawdownTolerance: 1, goal: 1 }, 0.3, -0.45);
   assert.equal(rf.profile.level, 'conservative');
   assert.equal(rf.matched, false);
 
@@ -158,7 +195,7 @@ test('Stress tests, RiskFit, Order Sheet, Desensitization, and Business FinOps w
   const metrics = computePortfolioMetrics(defAssets, defWeights);
   const shareText = formatDesensitizedShareSummary(defAssets, metrics.weights, metrics, s2008, true);
   assert.ok(shareText.includes('不構成任何投資建議'));
-  assert.ok(shareText.includes('脫敏'));
+  assert.ok(shareText.includes('真實歷史區間回測'));
 
   const finops = computeBusinessModelFinOps();
   assert.equal(finops.totalMonthlyCost, finops.fixedInfraCost + finops.dataLicenseCost + finops.supportCost + finops.variableComputeCost);
